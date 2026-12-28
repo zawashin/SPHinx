@@ -14,7 +14,7 @@ import numviz.HeatmapColorMap256;
  * 描画し、値→添字変換の不変条件と、非白ピクセル数を数値で確認する。
  * ウィンドウ表示の確認ではない。
  *
- * <p>使い方: {@code java -Djava.awt.headless=true -cp target/classes sph.miz.RenderCheck [出力PNG]}</p>
+ * <p>使い方: {@code java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.RenderCheck [出力PNG]}</p>
  */
 public class RenderCheck {
 

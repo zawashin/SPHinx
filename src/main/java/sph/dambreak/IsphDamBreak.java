@@ -50,9 +50,9 @@ import java.util.zip.GZIPOutputStream;
  * <p>実行例:</p>
  * <pre>
  *   mvn compile
- *   java -cp target/classes sph.dambreak.IsphDamBreak
- *   java -cp target/classes sph.dambreak.ParticleViewer particles.csv.gz
- *   java -cp target/classes sph.dambreak.IsphDamBreak --live          (計算しながらリアルタイム描画)
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer particles.csv.gz
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --live          (計算しながらリアルタイム描画)
  * </pre>
  */
 public class IsphDamBreak implements Runnable {

@@ -43,8 +43,8 @@ import javax.swing.Timer;
  *
  * <p>使い方:</p>
  * <pre>
- *   java -cp target/classes sph.dambreak.ParticleViewer particles.csv.gz
- *   java -cp target/classes sph.dambreak.ParticleViewer --snapshot particles.csv.gz 0.40 snapshot.png
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer particles.csv.gz
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot particles.csv.gz 0.40 snapshot.png
  * </pre>
  * 引数なしの場合はファイル選択ダイアログを開く。
  * --snapshot は指定時刻に最も近いフレームをPNGへ描画する（検証用）。

@@ -38,9 +38,9 @@ import java.util.zip.GZIPOutputStream;
  * <p>実行例:</p>
  * <pre>
  *   mvn compile
- *   java -cp target/classes sph.cavity.IsphCavityFlow
- *   java -cp target/classes sph.cavity.ParticleViewer particles.csv.gz
- *   java -cp target/classes sph.cavity.IsphCavityFlow --live          (計算しながらリアルタイム描画)
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer particles.csv.gz
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --live          (計算しながらリアルタイム描画)
  * </pre>
  */
 public class IsphCavityFlow implements Runnable {
