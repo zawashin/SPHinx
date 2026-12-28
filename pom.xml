@@ -14,13 +14,15 @@
     </properties>
 
     <dependencies>
+        <!-- step48例題（src/test/java/step/step48）のビューワー用。
+             本体jarには含まれない。事前にNumVizで mvn install が必要。 -->
         <dependency>
             <groupId>zawashin</groupId>
             <artifactId>NumViz</artifactId>
             <version>1.0-SNAPSHOT</version>
+            <scope>main</scope>
         </dependency>
     </dependencies>
-
     <build>
         <plugins>
             <plugin>
