@@ -1,0 +1,10 @@
+target/
+*.class
+.idea/
+*.iml
+particles.csv
+particles.csv.gz
+dam-break-particles.csv.gz
+cavity-particles.csv.gz
+results/
+render-check-*.png
