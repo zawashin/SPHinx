@@ -20,7 +20,6 @@
             <groupId>zawashin</groupId>
             <artifactId>NumViz</artifactId>
             <version>1.0-SNAPSHOT</version>
-            <scope>main</scope>
         </dependency>
     </dependencies>
     <build>
