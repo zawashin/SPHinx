@@ -46,11 +46,18 @@ Mavenプロジェクトとして読み込んでください。
 
 ## 実行例
 
+通常実行では、計算しながら `LiveViewer` を表示するのが既定です。
+画面を表示せず計算だけ実行する場合は `--no-live` を付けてください。
+従来の `--live` も互換性のため使えます。`--self-test` と `--sweep` は
+画面を表示しません。画面を表示できない環境では、通知を出して
+LiveViewerなしで計算します。MIZの通常実行はLiveViewer表示が既定のため、
+プロファイルやsummaryをファイルへ書く場合は `--no-live` が必要です。
+
 ### 水柱崩壊
 
 ```bash
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --live --out dam-break-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --out dam-break-particles.csv.gz
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer dam-break-particles.csv.gz
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
 ```
@@ -59,7 +66,7 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 
 ```bash
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --live --out cavity-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --out cavity-particles.csv.gz
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer cavity-particles.csv.gz
 ```
 
@@ -67,9 +74,9 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 
 ```bash
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --zeta 25 --rheology mohr --eta-max 1e11 --mu-wall 0.3 --live --out-dir results/miz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --zeta 25 --rheology mohr --eta-max 1e11 --mu-wall 0.3 --out-dir results/miz
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --eta-max 1e11 --dt 69 --live --out-dir results/vortex
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --eta-max 1e11 --dt 69 --out-dir results/vortex
 ```
 
 ### 描画確認
@@ -103,13 +110,16 @@ java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/N
 
 ## 検証
 
-パッケージ分離後に次を確認しました。
+LiveViewerを既定にした後に次を確認しました。
 
-- `mvn compile` が成功すること。
-- 完全修飾名の重複がないこと。
+- `mvn compile` が成功すること（26ファイル）。
+- 共通クラスは各シミュレーションのパッケージ内にあり、`sph` 直下へ
+  共有化していないこと。
 - 水柱崩壊、キャビティ流れ、直線MIZ、渦風の自己テストが合格すること。
 - 3件の `RenderCheck` がPNGを生成すること。
-- 短時間計算の出力が、パッケージ分離前の版と一致すること。
+- `--no-live` の短時間計算が4件とも完走すること。
+- 画面を表示できない環境では、通常実行が通知を出して
+  LiveViewerなしの計算へ切り替わり、完走すること。
 
 ウィンドウ表示そのものは、ヘッドレス環境のため未確認です。
 描画内容は `RenderCheck` のPNGで確認しています。

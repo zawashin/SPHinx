@@ -1,5 +1,6 @@
 package sph.miz;
 
+import java.awt.GraphicsEnvironment;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -819,7 +820,7 @@ public class MizSph implements Runnable {
         Path out = null;
         Path outDir = Path.of("results");
         boolean sweep = false;
-        boolean live = false;
+        boolean live = true; // LiveViewerを既定で表示する
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--self-test" -> {
@@ -828,6 +829,7 @@ public class MizSph implements Runnable {
                 }
                 case "--sweep" -> sweep = true;
                 case "--live" -> live = true;
+                case "--no-live" -> live = false;
                 case "--zeta" -> solver.zetaDeg = Double.parseDouble(args[++i]);
                 case "--rheology" -> solver.mohr = switch (args[++i]) {
                     case "mohr" -> true;
@@ -850,6 +852,10 @@ public class MizSph implements Runnable {
         if (sweep) {
             runSweep(outDir, solver.hours);
             return;
+        }
+        if (live && GraphicsEnvironment.isHeadless()) {
+            System.err.println("画面を表示できない環境のため、LiveViewerなしで計算します。");
+            live = false;
         }
         if (live) {
             LiveViewer.start(solver);

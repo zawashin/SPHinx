@@ -1,5 +1,6 @@
 package sph.dambreak;
 
+import java.awt.GraphicsEnvironment;
 import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -52,7 +53,7 @@ import java.util.zip.GZIPOutputStream;
  *   mvn compile
  *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak
  *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer particles.csv.gz
- *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --live          (計算しながらリアルタイム描画)
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --no-live       (画面を表示せず計算だけ実行)
  * </pre>
  */
 public class IsphDamBreak implements Runnable {
@@ -938,7 +939,7 @@ public class IsphDamBreak implements Runnable {
         Path outPath = null;
         boolean plainCsv = false;
         boolean selfTestOnly = false;
-        boolean live = false;
+        boolean live = true; // LiveViewerを既定で表示する
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--nx" -> NX = Integer.parseInt(args[++i]);
@@ -955,6 +956,7 @@ public class IsphDamBreak implements Runnable {
                 case "--plain-csv" -> plainCsv = true;
                 case "--self-test" -> selfTestOnly = true;
                 case "--live" -> live = true;
+                case "--no-live" -> live = false;
                 case "--out" -> outPath = Path.of(args[++i]);
                 default -> throw new IllegalArgumentException("不明な引数: " + args[i]);
             }
@@ -968,6 +970,10 @@ public class IsphDamBreak implements Runnable {
             outPath = Path.of(plainCsv ? "particles.csv" : "particles.csv.gz");
         }
         solver.setOutput(outPath, plainCsv);
+        if (live && GraphicsEnvironment.isHeadless()) {
+            System.err.println("画面を表示できない環境のため、LiveViewerなしで計算します。");
+            live = false;
+        }
         if (live) {
             LiveViewer.start(solver);
         } else {
