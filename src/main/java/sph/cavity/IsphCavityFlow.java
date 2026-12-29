@@ -1,5 +1,6 @@
 package sph.cavity;
 
+import java.awt.GraphicsEnvironment;
 import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -43,7 +44,7 @@ import sph.Vector2;
  *   mvn compile
  *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow
  *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer particles.csv.gz
- *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --live          (計算しながらリアルタイム描画)
+ *   java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --no-live       (画面を表示せず計算だけ実行)
  * </pre>
  */
 public class IsphCavityFlow implements Runnable {
@@ -1065,7 +1066,7 @@ public class IsphCavityFlow implements Runnable {
         Path outPath = null;
         boolean plainCsv = false;
         boolean selfTestOnly = false;
-        boolean live = false;
+        boolean live = true; // LiveViewerを既定で表示する
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--nx" -> NX = Integer.parseInt(args[++i]);
@@ -1090,6 +1091,7 @@ public class IsphCavityFlow implements Runnable {
                 case "--art-visc" -> ART_VISC = Double.parseDouble(args[++i]);
                 case "--plain-csv" -> plainCsv = true;
                 case "--live" -> live = true;
+                case "--no-live" -> live = false;
                 case "--self-test" -> selfTestOnly = true;
                 case "--out" -> outPath = Path.of(args[++i]);
                 default -> throw new IllegalArgumentException("不明な引数: " + args[i]);
@@ -1102,6 +1104,10 @@ public class IsphCavityFlow implements Runnable {
         }
         if (outPath == null) {
             outPath = Path.of(plainCsv ? "particles.csv" : "particles.csv.gz");
+        }
+        if (live && GraphicsEnvironment.isHeadless()) {
+            System.err.println("画面を表示できない環境のため、LiveViewerなしで計算します。");
+            live = false;
         }
         if (live) {
             solver.setOutput(outPath, plainCsv);

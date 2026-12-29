@@ -1,5 +1,6 @@
 package sph.miz;
 
+import java.awt.GraphicsEnvironment;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -910,7 +911,7 @@ public class VortexSph implements Runnable {
         VortexSph solver = new VortexSph();
         Path outDir = Path.of("results/vortex");
         boolean sweep = false;
-        boolean live = false;
+        boolean live = true; // LiveViewerを既定で表示する
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--self-test" -> {
@@ -919,6 +920,7 @@ public class VortexSph implements Runnable {
                 }
                 case "--sweep" -> sweep = true;
                 case "--live" -> live = true;
+                case "--no-live" -> live = false;
                 case "--eta-max" -> solver.etaMax = Double.parseDouble(args[++i]);
                 case "--days" -> solver.days = Double.parseDouble(args[++i]);
                 case "--dt" -> solver.dt = Double.parseDouble(args[++i]);
@@ -938,7 +940,11 @@ public class VortexSph implements Runnable {
             }
         }
         Files.createDirectories(outDir);
-        if (live) {
+        if (live && !sweep && GraphicsEnvironment.isHeadless()) {
+            System.err.println("画面を表示できない環境のため、LiveViewerなしで計算します。");
+            live = false;
+        }
+        if (live && !sweep) {
             VortexLiveViewer.start(solver);
             return;
         }
