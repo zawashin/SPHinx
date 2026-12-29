@@ -8,12 +8,15 @@ SPHコード3件を、パッケージを分けて1つのMavenプロジェクト�
 
 | パッケージ | 内容 | 主な入口 |
 |---|---|---|
+| `sph` | 3シミュレーション共通クラス（`Vector2`、`Particle`、`Line`） | - |
 | `sph.dambreak` | 2次元ISPH水柱崩壊 | `sph.dambreak.IsphDamBreak` |
 | `sph.cavity` | 2次元ISPH蓋駆動キャビティ流れ | `sph.cavity.IsphCavityFlow` |
 | `sph.miz` | Marginal Ice Zone SPH（直線MIZ・渦風） | `sph.miz.MizSph`、`sph.miz.VortexSph` |
 
-`Particle`、`LiveViewer`、`RenderCheck`など同名のクラスがありますが、
-所属パッケージが異なるため、完全修飾名は重複しません。NumVizのソースは
+描画クラスにはまだ同名のものがありますが、所属パッケージが異なるため、
+完全修飾名は重複しません。描画共通化の案は
+[`docs/drawing-commonization.md`](docs/drawing-commonization.md) にあります。
+NumVizのソースは
 このリポジトリには同梱せず、GitHubリポジトリ `zawashin/NumViz` の
 Mavenアーティファクト `zawashin:NumViz:1.0-SNAPSHOT` へ依存します。
 
@@ -22,6 +25,9 @@ SPHinx/
 ├── pom.xml
 └── src/main/java/
     └── sph/
+        ├── Vector2.java
+        ├── Particle.java
+        ├── Line.java
         ├── cavity/
         ├── dambreak/
         └── miz/
@@ -103,13 +109,13 @@ java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/N
 
 ## 検証
 
-パッケージ分離後に次を確認しました。
+共通クラス共有化後に次を確認しました。
 
-- `mvn compile` が成功すること。
-- 完全修飾名の重複がないこと。
+- `mvn compile` が成功すること（20ファイル）。
+- `Vector2`、`Particle`、`Line` が `sph` 直下に各1件だけあること。
 - 水柱崩壊、キャビティ流れ、直線MIZ、渦風の自己テストが合格すること。
 - 3件の `RenderCheck` がPNGを生成すること。
-- 短時間計算の出力が、パッケージ分離前の版と一致すること。
+- キャビティ流れ、水柱崩壊、直線MIZ、渦風の短時間計算が完走すること。
 
 ウィンドウ表示そのものは、ヘッドレス環境のため未確認です。
 描画内容は `RenderCheck` のPNGで確認しています。

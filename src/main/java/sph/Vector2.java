@@ -1,4 +1,4 @@
-package sph.cavity;
+package sph;
 
 import java.io.Serializable;
 
@@ -6,8 +6,8 @@ import java.io.Serializable;
 public class Vector2 implements Cloneable, Serializable {
     private static final long serialVersionUID = 1L;
 
-    double x;
-    double y;
+    public double x;
+    public double y;
 
     public Vector2() {
         this(0.0, 0.0);

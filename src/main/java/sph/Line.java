@@ -1,4 +1,4 @@
-package sph.miz;
+package sph;
 
 /**
  * 直線壁（線分）。
@@ -11,10 +11,10 @@ package sph.miz;
 public class Line {
     public Vector2[] node; // 線分の端点
     // ax + by + c = 0
-    double a;
-    double b;
-    double c;
-    Particle[] wall;
+    public double a;
+    public double b;
+    public double c;
+    public Particle[] wall;
 
     public Line(Vector2 start, Vector2 end) {
         this.node = new Vector2[] { start.clone(), end.clone() };

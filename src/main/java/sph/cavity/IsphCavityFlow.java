@@ -15,6 +15,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPOutputStream;
+import sph.Line;
+import sph.Particle;
+import sph.Vector2;
 
 /**
  * 2次元ISPHによる蓋駆動キャビティ流れ（lid-driven cavity）解析。

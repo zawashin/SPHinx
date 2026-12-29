@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import sph.Line;
+import sph.Particle;
+import sph.Vector2;
 
 /**
  * Gutfraind &amp; Savage (1997) の直線MIZ（marginal ice zone）問題の
