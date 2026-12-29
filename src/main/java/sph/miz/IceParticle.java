@@ -1,6 +1,6 @@
 package sph.miz;
 
-import sph.Particle;
+import numcore.sph2d.Particle;
 
 /**
  * 連続体海氷のSPH粒子。ISPHの {@link Particle} を継承し、

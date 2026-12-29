@@ -16,9 +16,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPOutputStream;
-import sph.Line;
-import sph.Particle;
-import sph.Vector2;
+import numcore.sph2d.Line;
+import numcore.sph2d.Particle;
+import numcore.Vector2;
 
 /**
  * 2次元ISPH（Incompressible SPH）による水柱崩壊（ダムブレイク）解析。

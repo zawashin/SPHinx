@@ -1,5 +1,7 @@
 package sph.miz;
 
+import numviz.NvColorScale;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;

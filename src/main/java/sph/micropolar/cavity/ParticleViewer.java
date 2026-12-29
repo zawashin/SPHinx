@@ -1,5 +1,7 @@
 package sph.micropolar.cavity;
 
+import numviz.NvColorScale;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;

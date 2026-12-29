@@ -1,5 +1,7 @@
 package sph.micropolar.dambreak;
 
+import numviz.NvColorScale;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
