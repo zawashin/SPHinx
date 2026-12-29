@@ -1,5 +1,7 @@
 package sph.miz;
 
+import sph.Particle;
+
 /**
  * 連続体海氷のSPH粒子。ISPHの {@link Particle} を継承し、
  * 応力・ひずみ速度・粘性など海氷モデル固有の量を追加する。
