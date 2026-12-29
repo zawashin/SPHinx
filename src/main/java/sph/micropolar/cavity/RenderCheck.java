@@ -1,5 +1,7 @@
 package sph.micropolar.cavity;
 
+import numviz.NvColorScale;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;

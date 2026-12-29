@@ -3,7 +3,7 @@
 SPHコードを、パッケージを分けて1つのMavenプロジェクトにまとめた版です。
 通常流体の水柱崩壊・キャビティ流れ・Marginal Ice Zoneに加え、
 線形マイクロポーラ流体のキャビティ流れと水柱崩壊を含みます。
-描画には、Maven依存としてNumVizを利用します。
+描画にはNumViz、SPH基礎クラスにはNumCoreをMaven依存として利用します。
 
 ## 構成
 
@@ -16,22 +16,22 @@ SPHコードを、パッケージを分けて1つのMavenプロジェクトに�
 | `sph.micropolar.cavity` | マイクロポーラ流体の蓋駆動キャビティ流れ | `sph.micropolar.cavity.IsphCavityFlow` |
 | `sph.micropolar.dambreak` | マイクロポーラ流体の水柱崩壊 | `sph.micropolar.dambreak.IsphDamBreak` |
 
-共通クラス `Vector2`、`Particle`、`Line` は `sph` 直下に置き、
-通常流体、MIZ、マイクロポーラ流体で共有します。`Particle.omega` は
-マイクロ回転（スピン）で、通常流体と壁粒子では0です。
+共通クラスはNumCore側に置きます。`Vector2` は `numcore.Vector2`、
+`Particle` と `Line` は `numcore.sph2d` です。通常流体、MIZ、
+マイクロポーラ流体で共有します。`Particle.omega` はマイクロ回転
+（スピン）で、通常流体と壁粒子では0です。
 `LiveViewer`、`RenderCheck`など同名の描画クラスは所属パッケージが異なるため、
-完全修飾名は重複しません。NumVizのソースは
-このリポジトリには同梱せず、GitHubリポジトリ `zawashin/NumViz` の
-Mavenアーティファクト `zawashin:NumViz:1.0-SNAPSHOT` へ依存します。
+完全修飾名は重複しません。描画骨格はNumVizの `NvLiveWindow` と
+`NvColorScale` を使います。NumCoreとNumVizのソースはこのリポジトリには
+同梱せず、NumCoreリポジトリの2モジュール
+`zawashin:NumCore:1.0-SNAPSHOT` と `zawashin:NumViz:1.0-SNAPSHOT` へ
+依存します。
 
 ```text
 SPHinx/
 ├── pom.xml
 └── src/main/java/
     └── sph/
-        ├── Vector2.java
-        ├── Particle.java
-        ├── Line.java
         ├── cavity/
         ├── dambreak/
         ├── miz/
@@ -42,12 +42,12 @@ SPHinx/
 
 ## ビルド
 
-JDK 25を前提とします。NumVizはMaven Central等へ公開されていないため、
-先にNumVizリポジトリで `mvn install` を実行し、ローカルのMavenリポジトリへ
-入れてください。
+JDK 25を前提とします。NumCoreとNumVizはMaven Central等へ公開されて
+いないため、先にNumCoreリポジトリのルートで `mvn install` を実行し、
+ローカルのMavenリポジトリへ入れてください。
 
 ```bash
-# NumVizリポジトリで
+# NumCoreリポジトリのルートで
 mvn install
 
 # SPHinxリポジトリで
@@ -69,10 +69,10 @@ LiveViewerなしで計算します。MIZの通常実行はLiveViewer表示が既
 ### 水柱崩壊
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --out dam-break-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer dam-break-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --out dam-break-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer dam-break-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
 ```
 
 水柱崩壊では、通常流体・マイクロポーラ流体とも、右壁衝突時の圧力スパイク、
@@ -83,9 +83,9 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 ### キャビティ流れ
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --out cavity-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer cavity-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --out cavity-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer cavity-particles.csv.gz
 ```
 
 ### マイクロポーラ流体
@@ -98,11 +98,11 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 `x,y,vx,vy,p,omega` です。
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.MicropolarSelfTest
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.IsphCavityFlow --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.IsphDamBreak --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.IsphCavityFlow --out cavity-micropolar.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.IsphDamBreak --out dam-micropolar.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.MicropolarSelfTest
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.IsphCavityFlow --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.IsphDamBreak --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.IsphCavityFlow --out cavity-micropolar.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.IsphDamBreak --out dam-micropolar.csv.gz
 ```
 
 特性長さ比は `--ell-ratio`、回転粘性比は `--mu-r-ratio` で変更できます。
@@ -113,20 +113,20 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 ### Marginal Ice Zone SPH
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --zeta 25 --rheology mohr --eta-max 1e11 --mu-wall 0.3 --out-dir results/miz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --eta-max 1e11 --dt 69 --out-dir results/vortex
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.MizSph --zeta 25 --rheology mohr --eta-max 1e11 --mu-wall 0.3 --out-dir results/miz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.VortexSph --eta-max 1e11 --dt 69 --out-dir results/vortex
 ```
 
 ### 描画確認
 
 ```bash
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.RenderCheck render-check-dam-break.png
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.RenderCheck render-check-cavity.png
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.RenderCheck render-check-miz.png render-check-vortex.png
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.RenderCheck render-check-micropolar-cavity.png
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.RenderCheck render-check-micropolar-dam-break.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.RenderCheck render-check-dam-break.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.RenderCheck render-check-cavity.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.RenderCheck render-check-miz.png render-check-vortex.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.RenderCheck render-check-micropolar-cavity.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.RenderCheck render-check-micropolar-dam-break.png
 ```
 
 ## 色表
