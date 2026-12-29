@@ -28,8 +28,10 @@ import java.util.zip.GZIPOutputStream;
  * <p>手法の要点:</p>
  * <ul>
  *   <li>カーネルは2次元キュービックスプライン（M4）、h = 1.2 dx、支持半径 2h。</li>
- *   <li>射影法。重力と物理粘性で中間速度を求め、圧力ポアソン方程式を解いて補正する。
- *       人工粘性は入れていない。粒子配置の乱れを抑えるため、自由表面粒子を除く
+ *   <li>射影法。重力、物理粘性、Monaghan型人工粘性（既定係数0.05）で
+ *       中間速度を求め、圧力ポアソン方程式を解いて補正する。人工粘性は
+ *       右壁衝突時の圧力スパイク、壁貫入、過大な飛沫を抑える数値散逸で、
+ *       --art-visc 0 で無効化できる。粒子配置の乱れを抑えるため、自由表面粒子を除く
  *       流体粒子に粒子シフト（Xu et al. 型、係数 D = 0.1）を適用する。</li>
  *   <li>圧力ポアソン方程式の源泉項は、速度発散条件に密度誤差の補正項を
  *       係数 ALPHA で加えた形
@@ -126,7 +128,7 @@ public class IsphDamBreak implements Runnable {
     static double GAMMA_THRESHOLD = 0.97;  // 自由表面判定の γ しきい値
     static boolean CLAMP_PRESSURE = true;  // 負圧を0に切り上げる（引張不安定性の抑制）
     static double SHIFT_COEFF = 0.1;       // 粒子シフト係数 D（0で無効）
-    static double ART_VISC = 0.0;          // 人工粘性係数（0で無効）
+    static double ART_VISC = 0.05;         // 人工粘性係数（既定で有効、0で無効）
     static final double CG_TOL = 1.0e-6;   // 共役勾配法の相対残差
     static final int CG_MAX_ITER = 2000;
 
@@ -414,7 +416,7 @@ public class IsphDamBreak implements Runnable {
             freeSurface[i] = !p.wall && gamma[i] < GAMMA_THRESHOLD;
         }
 
-        // 中間速度 u*: 重力 + 物理粘性（ラプラシアン型離散化）。人工粘性は入れない。
+        // 中間速度 u*: 重力 + 物理粘性（ラプラシアン型離散化）+ 人工粘性。
         double[] vsX = new double[n];
         double[] vsY = new double[n];
         double[] viscX = new double[n];

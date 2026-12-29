@@ -62,6 +62,11 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz
 java -cp target/classes:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
 ```
 
+水柱崩壊では、右壁衝突時の圧力スパイク、壁貫入、過大な飛沫を抑えるため、
+Monaghan型人工粘性を係数 `0.05` で既定有効にしています。
+無効化する場合は `--art-visc 0` を指定してください。
+キャビティ流れの人工粘性は既定では無効のままです。
+
 ### キャビティ流れ
 
 ```bash
@@ -120,6 +125,9 @@ LiveViewerを既定にした後に次を確認しました。
 - `--no-live` の短時間計算が4件とも完走すること。
 - 画面を表示できない環境では、通常実行が通知を出して
   LiveViewerなしの計算へ切り替わり、完走すること。
+- 水柱崩壊の人工粘性係数0、0.025、0.05、0.1を1.0秒まで比較し、
+  既定値0.05では壁貫入安全策の発動が3231回から420回へ減ること。
+  既定実行と `--art-visc 0.05` の出力が一致すること。
 
 ウィンドウ表示そのものは、ヘッドレス環境のため未確認です。
 描画内容は `RenderCheck` のPNGで確認しています。
