@@ -1,5 +1,8 @@
 package sph.miz;
 
+import sph.common.GaussianKernel;
+import sph.common.SphKernel;
+
 import java.awt.GraphicsEnvironment;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -315,8 +318,7 @@ public class MizSph implements Runnable {
         double h = smoothingLength();
         double cutoff = CUTOFF_H * h;
         double cutoff2 = cutoff * cutoff;
-        double kernelNorm = 1.0 / (Math.PI * h * h);
-        double gradFactor = -2.0 / (h * h);
+        SphKernel kernel = new GaussianKernel(h, CUTOFF_H);
 
         for (IceParticle p : particles) {
             p.epsXX = 0.0; p.epsYY = 0.0; p.epsXY = 0.0;
@@ -334,9 +336,9 @@ public class MizSph implements Runnable {
             if (r2 > cutoff2 || r2 == 0.0) {
                 continue;
             }
-            double w = kernelNorm * Math.exp(-r2 / (h * h));
-            double dWdx = gradFactor * w * dx; // dWik/dx_i
-            double dWdy = gradFactor * w * dy;
+            double r = Math.sqrt(r2);
+            double dWdx = kernel.gradX(dx, r); // dWik/dx_i
+            double dWdy = kernel.gradY(dy, r);
             double du = pj.v.x - pi.v.x;
             double dv = pj.v.y - pi.v.y;
             double fi = pj.m / pj.rho;
@@ -378,9 +380,9 @@ public class MizSph implements Runnable {
             if (r2 > cutoff2 || r2 == 0.0) {
                 continue;
             }
-            double w = kernelNorm * Math.exp(-r2 / (h * h));
-            double dWdx = gradFactor * w * dx;
-            double dWdy = gradFactor * w * dy;
+            double r = Math.sqrt(r2);
+            double dWdx = kernel.gradX(dx, r);
+            double dWdy = kernel.gradY(dy, r);
             double rhoI2 = pi.rho * pi.rho;
             double rhoJ2 = pj.rho * pj.rho;
             double cXX = pi.sigmaXX / rhoI2 + pj.sigmaXX / rhoJ2;
@@ -800,7 +802,7 @@ public class MizSph implements Runnable {
             for (double y = -3 * h; y <= 3 * h; y += d) {
                 double r2 = x * x + y * y;
                 if (r2 <= 9 * h * h) {
-                    sum += Math.exp(-r2 / (h * h)) / (Math.PI * h * h) * d * d;
+                    sum += new GaussianKernel(h, CUTOFF_H).w(Math.sqrt(r2)) * d * d;
                 }
             }
         }

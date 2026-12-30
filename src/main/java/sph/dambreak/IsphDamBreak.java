@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPOutputStream;
 import numcore.sph2d.Line;
 import numcore.sph2d.Particle;
+import sph.common.CubicSplineKernel;
+import sph.common.SphKernel;
 import numcore.Vector2;
 
 /**
@@ -141,6 +143,7 @@ public class IsphDamBreak implements Runnable {
     private int fluidCount;
     private final double dx;
     private final double h;
+    private final SphKernel kernel;
     private final double waterWidth;
 
     private SnapshotListener snapshotListener;
@@ -226,6 +229,7 @@ public class IsphDamBreak implements Runnable {
     public IsphDamBreak() {
         this.dx = WATER_HEIGHT / NY;
         this.h = H_FACTOR * dx;
+        this.kernel = new CubicSplineKernel(h);
         this.waterWidth = NX * dx;
         buildParticles();
     }
@@ -293,37 +297,6 @@ public class IsphDamBreak implements Runnable {
     }
 
     // ================================================================
-    // キュービックスプライン（2次元、σ = 10/(7π)）
-    // ================================================================
-
-    private double kernelW(double r) {
-        double q = r / h;
-        if (q >= 2.0) {
-            return 0.0;
-        }
-        double sigma = 10.0 / (7.0 * Math.PI) / (h * h);
-        if (q < 1.0) {
-            return sigma * (1.0 - 1.5 * q * q + 0.75 * q * q * q);
-        }
-        double t = 2.0 - q;
-        return sigma * 0.25 * t * t * t;
-    }
-
-    /** dW/dr を返す。 */
-    private double kernelDWdr(double r) {
-        double q = r / h;
-        if (q >= 2.0 || r == 0.0) {
-            return 0.0;
-        }
-        double sigma = 10.0 / (7.0 * Math.PI) / (h * h * h);
-        if (q < 1.0) {
-            return sigma * (-3.0 * q + 2.25 * q * q);
-        }
-        double t = 2.0 - q;
-        return sigma * (-0.75 * t * t);
-    }
-
-    // ================================================================
     // 近傍探索（格子ハッシュ、セル幅 2h）
     // ================================================================
 
@@ -361,7 +334,7 @@ public class IsphDamBreak implements Runnable {
                             continue;
                         }
                         double r = Math.sqrt(r2);
-                        double dwdr = kernelDWdr(r);
+                        double dwdr = kernel.dwdr(r);
                         Pair pair = new Pair();
                         pair.i = i;
                         pair.j = j;
@@ -369,7 +342,7 @@ public class IsphDamBreak implements Runnable {
                         pair.dy = ddy;
                         pair.gradX = dwdr * ddx / r;
                         pair.gradY = dwdr * ddy / r;
-                        pair.w = kernelW(r);
+                        pair.w = kernel.w(r);
                         // -∇²p_i ≒ Σ_j K_ij (p_i - p_j),
                         // K_ij = -2 Vol (r_ij·∇W_ij) / (|r_ij|² + η²) >= 0
                         // （K_ij >= 0 のこの形は負のラプラシアンであり、正定値になる）
@@ -404,7 +377,7 @@ public class IsphDamBreak implements Runnable {
 
         // カーネル和 γ_i = Σ_j Vol_j W_ij（自己項を含む）と密度
         double[] gamma = new double[n];
-        double selfW = vol * kernelW(0.0);
+        double selfW = vol * kernel.w(0.0);
         for (int i = 0; i < n; i++) {
             gamma[i] = selfW;
         }
@@ -911,7 +884,7 @@ public class IsphDamBreak implements Runnable {
         double rMax = 2.0 * h;
         for (int i = 0; i < n; i++) {
             double r = (i + 0.5) * rMax / n;
-            integral += 2.0 * Math.PI * r * kernelW(r) * (rMax / n);
+            integral += 2.0 * Math.PI * r * kernel.w(r) * (rMax / n);
         }
         // 水柱中央の粒子の γ
         int nAll = particles.size();
@@ -924,7 +897,7 @@ public class IsphDamBreak implements Runnable {
         double[] gamma = new double[nAll];
         double vol = dx * dx;
         for (int i = 0; i < nAll; i++) {
-            gamma[i] = vol * kernelW(0.0);
+            gamma[i] = vol * kernel.w(0.0);
         }
         for (Pair pair : buildPairs(px, py)) {
             gamma[pair.i] += vol * pair.w;

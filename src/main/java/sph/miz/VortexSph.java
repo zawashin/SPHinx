@@ -1,5 +1,8 @@
 package sph.miz;
 
+import sph.common.GaussianKernel;
+import sph.common.SphKernel;
+
 import java.awt.GraphicsEnvironment;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -319,15 +322,14 @@ public class VortexSph implements Runnable {
         double h = smoothingLength();
         double cutoff = CUTOFF_H * h;
         double cutoff2 = cutoff * cutoff;
-        double kernelNorm = 1.0 / (Math.PI * h * h);
-        double gradFactor = -2.0 / (h * h);
+        SphKernel kernel = new GaussianKernel(h, CUTOFF_H);
 
         if (concentration.length != particles.length) {
             concentration = new double[particles.length];
             gradCX = new double[particles.length];
             gradCY = new double[particles.length];
         }
-        double selfW = kernelNorm;
+        double selfW = kernel.w(0.0);
         for (int i = 0; i < particles.length; i++) {
             IceParticle p = particles[i];
             p.epsXX = 0.0; p.epsYY = 0.0; p.epsXY = 0.0;
@@ -352,10 +354,11 @@ public class VortexSph implements Runnable {
                 pairW[k] = 0.0;
                 continue;
             }
-            double w = kernelNorm * Math.exp(-r2 / (h * h));
+            double r = Math.sqrt(r2);
+            double w = kernel.w(r);
             pairW[k] = w;
-            double dWdx = gradFactor * w * dx;
-            double dWdy = gradFactor * w * dy;
+            double dWdx = kernel.gradX(dx, r);
+            double dWdy = kernel.gradY(dy, r);
             pairGradX[k] = dWdx;
             pairGradY[k] = dWdy;
             double du = pj.v.x - pi.v.x;
