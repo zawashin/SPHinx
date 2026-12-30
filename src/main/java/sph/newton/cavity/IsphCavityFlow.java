@@ -1,5 +1,7 @@
 package sph.newton.cavity;
 
+import sph.common.CsvMeta;
+
 import java.awt.GraphicsEnvironment;
 import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
@@ -652,6 +654,7 @@ public class IsphCavityFlow implements Runnable {
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(stream, StandardCharsets.UTF_8))) {
             writer.write("# ISPH lid-driven cavity\n");
+            CsvMeta.write(writer, "solver", "newton-cavity");
             writer.write(String.format(Locale.ROOT,
                     "# tankWidth=%.6f tankHeight=%.6f dx=%.6f h=%.6f rho0=%.1f "
                             + "pressureMin=%.1f pressureMax=%.1f viewYMax=%.3f%n",

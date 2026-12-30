@@ -1,5 +1,7 @@
 package sph.miz;
 
+import sph.common.CsvMeta;
+
 import sph.common.GaussianKernel;
 import sph.common.SphKernel;
 
@@ -801,6 +803,8 @@ public class VortexSph implements Runnable {
     void writeRadialProfile(Path out) throws IOException {
         List<SemiPoint> semi = semiAnalytical();
         try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz-vortex");
+            CsvMeta.write(w, "case", caseName());
             w.write("bin,r_center_km,count,vtheta_mean_mps,vr_mean_mps,p_mean_pa,"
                     + "rho_mean_kgm3,vtheta_semi_mps,p_semi_pa,"
                     + "minus_vtheta_norm,p_norm,minus_vtheta_semi_norm,p_semi_norm\n");
@@ -828,6 +832,8 @@ public class VortexSph implements Runnable {
 
     void writeParticles(Path out) throws IOException {
         try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz-vortex");
+            CsvMeta.write(w, "case", caseName());
             w.write("x_km,y_km,vx_mps,vy_mps,r_km,vtheta_mps,vr_mps,p_pa,rho_kgm3,eta_pa_s\n");
             for (IceParticle p : particles) {
                 double r = Math.hypot(p.x.x, p.x.y);
@@ -845,6 +851,7 @@ public class VortexSph implements Runnable {
     void writeSemiAnalytical(Path out) throws IOException {
         List<SemiPoint> semi = semiAnalytical();
         try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz-vortex");
             w.write("r_km,vtheta_mps,p_pa,minus_vtheta_norm,p_norm,wind_theta_mps\n");
             for (SemiPoint s : semi) {
                 if (Math.round(s.r) % 1000 != 0) {
@@ -973,6 +980,7 @@ public class VortexSph implements Runnable {
         solver.writeSemiAnalytical(outDir.resolve("semianalytical.csv"));
         Path summary = outDir.resolve("summary.csv");
         try (BufferedWriter w = Files.newBufferedWriter(summary, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz-vortex");
             w.write("case,eta_max,wind_k,wind_kp,status,max_radius_km,mean_radius_km,"
                     + "max_speed_mps,max_p_pa,eta_cap_fraction,dev_stress_ratio,"
                     + "rms_vtheta_norm_bins,rms_p_norm_bins,"

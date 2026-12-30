@@ -1,5 +1,7 @@
 package sph.miz;
 
+import sph.common.CsvMeta;
+
 import sph.common.GaussianKernel;
 import sph.common.SphKernel;
 
@@ -656,6 +658,8 @@ public class MizSph implements Runnable {
     void writeProfile(Path out) throws IOException {
         double vAnalytical = analyticalV(zetaDeg, sinPhi());
         try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz");
+            CsvMeta.write(w, "case", caseName());
             w.write("column,x_nominal_km,x_mean_km,vy_final_mps,vy_mean_last2h_mps,"
                     + "p_final_pa,p_mean_last2h_pa,rho_mean_kgm3,"
                     + "vy_analytical_mps,p_analytical_pa,vy_norm,p_norm\n");
@@ -738,6 +742,7 @@ public class MizSph implements Runnable {
         }
         Path summary = outDir.resolve("summary.csv");
         try (BufferedWriter w = Files.newBufferedWriter(summary, StandardCharsets.UTF_8)) {
+            CsvMeta.write(w, "solver", "miz");
             w.write("case,zeta_deg,rheology,eta_max,mu_wall,status,mean_vy_mps,"
                     + "vy_analytical_mps,rms_vy_norm,rms_vy_norm_interior,rms_p_norm,"
                     + "wall_column_vy_mps,max_abs_u_mps,min_gap_m,max_rho,max_p_pa,"

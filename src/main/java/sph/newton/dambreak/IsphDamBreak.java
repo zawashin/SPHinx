@@ -1,5 +1,7 @@
 package sph.newton.dambreak;
 
+import sph.common.CsvMeta;
+
 import java.awt.GraphicsEnvironment;
 import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
@@ -649,6 +651,7 @@ public class IsphDamBreak implements Runnable {
         try (BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(stream, StandardCharsets.UTF_8))) {
             writer.write("# ISPH dam break\n");
+            CsvMeta.write(writer, "solver", "newton-dambreak");
             writer.write(String.format(Locale.ROOT,
                     "# tankWidth=%.6f tankHeight=%.6f dx=%.6f h=%.6f rho0=%.1f%n",
                     TANK_WIDTH, TANK_HEIGHT, dx, h, RHO0));
