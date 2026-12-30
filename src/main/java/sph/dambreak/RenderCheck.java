@@ -33,8 +33,6 @@ public class RenderCheck {
             expected = "DarkBlueOffWhiteDarkRedColorMap256";
         } else if ("heatmap256".equalsIgnoreCase(prop)) {
             expected = "HeatmapColorMap256";
-        } else if ("rgb8bit".equalsIgnoreCase(prop)) {
-            expected = "Rgb8bit";
         } else {
             expected = "BlueGreenRedColorMap256";
         }

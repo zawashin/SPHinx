@@ -138,7 +138,6 @@ java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/N
 - `blackgraywhite256`
 - `darkblueoffwhitedarkred256`
 - `heatmap256`
-- `rgb8bit`
 
 未知の値は既定の色表に倒します。
 
@@ -146,7 +145,7 @@ java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/N
 
 描画クラスはGitHubリポジトリ `zawashin/NumViz` で管理し、このリポジトリでは
 `zawashin:NumViz:1.0-SNAPSHOT` として依存します。SPHinxで使うのは
-`ColorMap`、`NvPainter`、`NvPanel`、`Rgb8bit`、`HeatmapColorMap256`、
+`ColorMap`、`NvPainter`、`NvPanel`、`HeatmapColorMap256`、
 `BlueGreenRedColorMap256`、`BlackGrayWhiteColorMap256`、
 `DarkBlueOffWhiteDarkRedColorMap256` です。
 
