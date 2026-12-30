@@ -9,14 +9,21 @@ SPHコードを、パッケージを分けて1つのMavenプロジェクトに�
 
 | パッケージ | 内容 | 主な入口 |
 |---|---|---|
-| `sph.dambreak` | 2次元ISPH水柱崩壊 | `sph.dambreak.IsphDamBreak` |
-| `sph.cavity` | 2次元ISPH蓋駆動キャビティ流れ | `sph.cavity.IsphCavityFlow` |
+| `sph.newton.dambreak` | 2次元ISPH水柱崩壊 | `sph.newton.dambreak.IsphDamBreak` |
+| `sph.newton.cavity` | 2次元ISPH蓋駆動キャビティ流れ | `sph.newton.cavity.IsphCavityFlow` |
+| `sph.common` | 共通部（カーネル、近傍ペア、圧力Poissonソルバー） | - |
 | `sph.miz` | Marginal Ice Zone SPH（直線MIZ・渦風） | `sph.miz.MizSph`、`sph.miz.VortexSph` |
 | `sph.micropolar` | マイクロポーラ物性値、スピン陰解法、自己検証 | `sph.micropolar.MicropolarSelfTest` |
 | `sph.micropolar.cavity` | マイクロポーラ流体の蓋駆動キャビティ流れ | `sph.micropolar.cavity.IsphCavityFlow` |
 | `sph.micropolar.dambreak` | マイクロポーラ流体の水柱崩壊 | `sph.micropolar.dambreak.IsphDamBreak` |
 
-共通クラスはNumCore側に置きます。`Vector2` は `numcore.Vector2`、
+SPHinx内の共通部は `sph.common` に置きます。カーネル（`SphKernel` と
+その実装）、近傍ペア `NeighborPair`、圧力Poisson方程式の行列組み立てと
+共役勾配法 `PressurePoissonSolver` が入ります。圧力計算はNewton流体と
+マイクロポーラ流体で共通で、未知数の集合（自由表面・壁の扱い）と右辺の
+組み立ては各ソルバー側にあります。Hiblerモデル（`sph.miz`）は圧力を
+状態方程式で陽に決めるため、圧力Poissonソルバーは使いません。
+SPH基礎クラスはNumCore側に置きます。`Vector2` は `numcore.Vector2`、
 `Particle` と `Line` は `numcore.sph2d` です。通常流体、MIZ、
 マイクロポーラ流体で共有します。`Particle.omega` はマイクロ回転
 （スピン）で、通常流体と壁粒子では0です。
@@ -32,8 +39,10 @@ SPHinx/
 ├── pom.xml
 └── src/main/java/
     └── sph/
-        ├── cavity/
-        ├── dambreak/
+        ├── common/
+        ├── newton/
+        │   ├── cavity/
+        │   └── dambreak/
         ├── miz/
         └── micropolar/
             ├── cavity/
@@ -69,10 +78,10 @@ LiveViewerなしで計算します。MIZの通常実行はLiveViewer表示が既
 ### 水柱崩壊
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.IsphDamBreak --out dam-break-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer dam-break-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.dambreak.IsphDamBreak --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.dambreak.IsphDamBreak --out dam-break-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.dambreak.ParticleViewer dam-break-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.dambreak.ParticleViewer --snapshot dam-break-particles.csv.gz 0.40 snapshot.png
 ```
 
 水柱崩壊では、通常流体・マイクロポーラ流体とも、右壁衝突時の圧力スパイク、
@@ -83,9 +92,9 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCo
 ### キャビティ流れ
 
 ```bash
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --self-test
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.IsphCavityFlow --out cavity-particles.csv.gz
-java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.ParticleViewer cavity-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.cavity.IsphCavityFlow --self-test
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.cavity.IsphCavityFlow --out cavity-particles.csv.gz
+java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.cavity.ParticleViewer cavity-particles.csv.gz
 ```
 
 ### マイクロポーラ流体
@@ -122,8 +131,8 @@ java -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCo
 ### 描画確認
 
 ```bash
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.dambreak.RenderCheck render-check-dam-break.png
-java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.cavity.RenderCheck render-check-cavity.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.dambreak.RenderCheck render-check-dam-break.png
+java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.newton.cavity.RenderCheck render-check-cavity.png
 java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.miz.RenderCheck render-check-miz.png render-check-vortex.png
 java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.cavity.RenderCheck render-check-micropolar-cavity.png
 java -Djava.awt.headless=true -cp target/classes:$HOME/.m2/repository/zawashin/NumCore/1.0-SNAPSHOT/NumCore-1.0-SNAPSHOT.jar:$HOME/.m2/repository/zawashin/NumViz/1.0-SNAPSHOT/NumViz-1.0-SNAPSHOT.jar sph.micropolar.dambreak.RenderCheck render-check-micropolar-dam-break.png

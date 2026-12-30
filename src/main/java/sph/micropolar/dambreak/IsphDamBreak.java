@@ -20,6 +20,8 @@ import sph.micropolar.MicropolarSpinSolver;
 import numcore.sph2d.Line;
 import numcore.sph2d.Particle;
 import sph.common.CubicSplineKernel;
+import sph.common.NeighborPair;
+import sph.common.PressurePoissonSolver;
 import sph.common.SphKernel;
 import numcore.Vector2;
 import java.awt.GraphicsEnvironment;
@@ -221,17 +223,10 @@ public class IsphDamBreak implements Runnable {
     }
 
     private long clampCount = 0;
+    private final PressurePoissonSolver pressureSolver = new PressurePoissonSolver();
     private int lastCgIterations = 0;
     private double lastCgResidual = 0.0;
 
-    /** 近傍ペア。dx, dy は x_i - x_j、grad は ∇_i W_ij。 */
-    private static final class Pair {
-        int i, j;
-        double dx, dy;
-        double gradX, gradY;
-        double w; // W_ij
-        double k; // ラプラシアン係数 K_ij (>= 0)
-    }
 
     public IsphDamBreak() {
         this.dx = WATER_HEIGHT / NY;
@@ -308,7 +303,7 @@ public class IsphDamBreak implements Runnable {
     // 近傍探索（格子ハッシュ、セル幅 2h）
     // ================================================================
 
-    private List<Pair> buildPairs(double[] px, double[] py) {
+    private List<NeighborPair> buildPairs(double[] px, double[] py) {
         int n = particles.size();
         double cell = 2.0 * h;
         Map<Long, List<Integer>> grid = new HashMap<>();
@@ -318,7 +313,7 @@ public class IsphDamBreak implements Runnable {
             grid.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
         }
 
-        List<Pair> pairs = new ArrayList<>();
+        List<NeighborPair> pairs = new ArrayList<>();
         double support2 = cell * cell;
         double eta2 = 0.01 * h * h;
         double vol = dx * dx;
@@ -343,7 +338,7 @@ public class IsphDamBreak implements Runnable {
                         }
                         double r = Math.sqrt(r2);
                         double dwdr = kernel.dwdr(r);
-                        Pair pair = new Pair();
+                        NeighborPair pair = new NeighborPair();
                         pair.i = i;
                         pair.j = j;
                         pair.dx = ddx;
@@ -381,7 +376,7 @@ public class IsphDamBreak implements Runnable {
             px[i] = particles.get(i).x.x;
             py[i] = particles.get(i).x.y;
         }
-        List<Pair> pairs = buildPairs(px, py);
+        List<NeighborPair> pairs = buildPairs(px, py);
 
         // カーネル和 γ_i = Σ_j Vol_j W_ij（自己項を含む）と密度
         double[] gamma = new double[n];
@@ -389,7 +384,7 @@ public class IsphDamBreak implements Runnable {
         for (int i = 0; i < n; i++) {
             gamma[i] = selfW;
         }
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             gamma[pair.i] += vol * pair.w;
             gamma[pair.j] += vol * pair.w;
         }
@@ -406,7 +401,7 @@ public class IsphDamBreak implements Runnable {
         // その後 s = 2 omega - zeta の勾配から
         // (muR/rho) curl s = (muR/rho) (ds/dy, -ds/dx) を中間速度へ加える。
         double[] vorticity = new double[n];
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             Particle pi = particles.get(pair.i);
             Particle pj = particles.get(pair.j);
             double term = vol * ((pj.v.y - pi.v.y) * pair.gradX
@@ -424,7 +419,7 @@ public class IsphDamBreak implements Runnable {
             omegaAll[i] = wall[i] ? 0.0 : particles.get(i).omega;
         }
         for (int index = 0; index < pairs.size(); index++) {
-            Pair pair = pairs.get(index);
+            NeighborPair pair = pairs.get(index);
             pairI[index] = pair.i;
             pairJ[index] = pair.j;
             pairK[index] = pair.k;
@@ -442,7 +437,7 @@ public class IsphDamBreak implements Runnable {
         }
         double[] gradSX = new double[n];
         double[] gradSY = new double[n];
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             double ds = relativeSpin[pair.j] - relativeSpin[pair.i];
             double termX = vol * ds * pair.gradX;
             double termY = vol * ds * pair.gradY;
@@ -465,7 +460,7 @@ public class IsphDamBreak implements Runnable {
         double[] viscX = new double[n];
         double[] viscY = new double[n];
         double eta2 = 0.01 * h * h;
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             Particle pi = particles.get(pair.i);
             Particle pj = particles.get(pair.j);
             double dvx = pi.v.x - pj.v.x;
@@ -526,14 +521,14 @@ public class IsphDamBreak implements Runnable {
         for (int i = 0; i < n; i++) {
             gammaStar[i] = selfW;
         }
-        for (Pair pair : buildPairs(qx, qy)) {
+        for (NeighborPair pair : buildPairs(qx, qy)) {
             gammaStar[pair.i] += vol * pair.w;
             gammaStar[pair.j] += vol * pair.w;
         }
 
         // 中間速度の発散 ∇·u*_i = Σ_j Vol_j (u*_j - u*_i)·∇W_ij
         double[] div = new double[n];
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             double term = vol * ((vsX[pair.j] - vsX[pair.i]) * pair.gradX
                     + (vsY[pair.j] - vsY[pair.i]) * pair.gradY);
             div[pair.i] += term;
@@ -554,16 +549,7 @@ public class IsphDamBreak implements Runnable {
             }
         }
         double[] rhs = new double[m];
-        double[] diag = new double[m];
-        for (Pair pair : pairs) {
-            // 壁粒子とのペアは Neumann条件（p_j = p_i）で寄与ゼロ。
-            if (unknown[pair.i] >= 0 && unknown[pair.j] != -2) {
-                diag[unknown[pair.i]] += pair.k;
-            }
-            if (unknown[pair.j] >= 0 && unknown[pair.i] != -2) {
-                diag[unknown[pair.j]] += pair.k;
-            }
-        }
+        double[] diag = PressurePoissonSolver.assembleDiagonal(pairs, unknown, m);
         for (int i = 0; i < n; i++) {
             if (unknown[i] == -1) {
                 particles.get(i).p = 0.0;
@@ -586,7 +572,16 @@ public class IsphDamBreak implements Runnable {
             }
         }
 
-        double[] solution = solvePoisson(pairs, unknown, diag, rhs);
+        double[] initialGuess = new double[m];
+        for (int i = 0; i < particles.size(); i++) {
+            if (unknown[i] >= 0) {
+                initialGuess[unknown[i]] = particles.get(i).p;
+            }
+        }
+        double[] solution = pressureSolver.solve(pairs, unknown, diag, rhs,
+                initialGuess, false, CG_TOL, CG_MAX_ITER);
+        lastCgIterations = pressureSolver.lastIterations();
+        lastCgResidual = pressureSolver.lastResidual();
         for (int i = 0; i < n; i++) {
             if (unknown[i] >= 0) {
                 double p = solution[unknown[i]];
@@ -602,7 +597,7 @@ public class IsphDamBreak implements Runnable {
         // 壁粒子も含める（含めないと壁近傍で壁方向へシフトしてしまう）。
         double[] gradCX = new double[n];
         double[] gradCY = new double[n];
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             double dp = particles.get(pair.j).p - particles.get(pair.i).p;
             double cx = vol * dp * pair.gradX / RHO0;
             double cy = vol * dp * pair.gradY / RHO0;
@@ -650,11 +645,11 @@ public class IsphDamBreak implements Runnable {
      * p_w = Σ_f [p_f + ρ0 g (y_f - y_w)] W_wf / Σ_f W_wf
      * 流体粒子が近傍に無い壁粒子は p = 0 とする。
      */
-    private void extrapolateWallPressure(List<Pair> pairs) {
+    private void extrapolateWallPressure(List<NeighborPair> pairs) {
         int n = particles.size();
         double[] numerator = new double[n];
         double[] denominator = new double[n];
-        for (Pair pair : pairs) {
+        for (NeighborPair pair : pairs) {
             Particle pi = particles.get(pair.i);
             Particle pj = particles.get(pair.j);
             if (pi.wall && !pj.wall) {
@@ -695,97 +690,6 @@ public class IsphDamBreak implements Runnable {
     // ================================================================
     // 圧力ポアソン方程式: マトリクスフリー Jacobi前処理付き共役勾配法
     // ================================================================
-
-    private double[] solvePoisson(List<Pair> pairs, int[] unknown,
-                                  double[] diag, double[] rhs) {
-        int m = rhs.length;
-        double[] x = new double[m];
-        // 前ステップの圧力を初期値にする。
-        for (int i = 0; i < particles.size(); i++) {
-            if (unknown[i] >= 0) {
-                x[unknown[i]] = particles.get(i).p;
-            }
-        }
-        double[] ax = new double[m];
-        applyLaplacian(pairs, unknown, x, ax);
-        double[] r = new double[m];
-        double[] z = new double[m];
-        double[] dir = new double[m];
-        double rhsNorm = 0.0;
-        double rz = 0.0;
-        for (int i = 0; i < m; i++) {
-            r[i] = rhs[i] - ax[i];
-            z[i] = r[i] / diag[i];
-            dir[i] = z[i];
-            rhsNorm += rhs[i] * rhs[i];
-            rz += r[i] * z[i];
-        }
-        rhsNorm = Math.sqrt(rhsNorm);
-        double tolerance = CG_TOL * Math.max(rhsNorm, 1.0);
-        double[] adir = new double[m];
-        int iter = 0;
-        double residual = norm(r);
-        while (residual > tolerance && iter < CG_MAX_ITER) {
-            applyLaplacian(pairs, unknown, dir, adir);
-            double dad = 0.0;
-            for (int i = 0; i < m; i++) {
-                dad += dir[i] * adir[i];
-            }
-            if (dad <= 0.0) {
-                break; // 数値的な破綻。ここまでの解を使う。
-            }
-            double alphaCg = rz / dad;
-            double rzNew = 0.0;
-            for (int i = 0; i < m; i++) {
-                x[i] += alphaCg * dir[i];
-                r[i] -= alphaCg * adir[i];
-                z[i] = r[i] / diag[i];
-                rzNew += r[i] * z[i];
-            }
-            double beta = rzNew / rz;
-            for (int i = 0; i < m; i++) {
-                dir[i] = z[i] + beta * dir[i];
-            }
-            rz = rzNew;
-            iter++;
-            residual = norm(r);
-        }
-        lastCgIterations = iter;
-        lastCgResidual = (rhsNorm > 0.0) ? residual / rhsNorm : residual;
-        return x;
-    }
-
-    /**
-     * y = L x。L は -∇² の離散化。自由表面粒子（unknown=-1）では p=0、
-     * 壁粒子（unknown=-2）とのペアは Neumann条件で寄与ゼロとする。
-     */
-    private void applyLaplacian(List<Pair> pairs, int[] unknown,
-                                double[] x, double[] y) {
-        java.util.Arrays.fill(y, 0.0);
-        for (Pair pair : pairs) {
-            int ui = unknown[pair.i];
-            int uj = unknown[pair.j];
-            if (ui == -2 || uj == -2) {
-                continue;
-            }
-            double pi = (ui >= 0) ? x[ui] : 0.0;
-            double pj = (uj >= 0) ? x[uj] : 0.0;
-            if (ui >= 0) {
-                y[ui] += pair.k * (pi - pj);
-            }
-            if (uj >= 0) {
-                y[uj] += pair.k * (pj - pi);
-            }
-        }
-    }
-
-    private static double norm(double[] v) {
-        double sum = 0.0;
-        for (double value : v) {
-            sum += value * value;
-        }
-        return Math.sqrt(sum);
-    }
 
     // ================================================================
     // 実行と出力
@@ -997,7 +901,7 @@ public class IsphDamBreak implements Runnable {
         for (int i = 0; i < nAll; i++) {
             gamma[i] = vol * kernel.w(0.0);
         }
-        for (Pair pair : buildPairs(px, py)) {
+        for (NeighborPair pair : buildPairs(px, py)) {
             gamma[pair.i] += vol * pair.w;
             gamma[pair.j] += vol * pair.w;
         }
