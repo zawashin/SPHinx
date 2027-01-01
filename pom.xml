@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>zawashin</groupId>
-    <artifactId>SPHinx</artifactId>
+    <artifactId>sphinx</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
@@ -18,12 +18,12 @@
              NumVizとNumCoreの両方が入る。 -->
         <dependency>
             <groupId>zawashin</groupId>
-            <artifactId>NumCore</artifactId>
+            <artifactId>numcore</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>zawashin</groupId>
-            <artifactId>NumViz</artifactId>
+            <artifactId>numviz</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
     </dependencies>
